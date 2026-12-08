@@ -1,0 +1,90 @@
+{
+  "Fournisseurs": [
+    {
+      "Nom": "AWS",
+      "MotifsReleve": [
+        "AWS",
+        "AMAZON WEB SERVICES",
+        "AMAZON WEB SERV"
+      ],
+      "DomainesExpediteur": [
+        "amazon.com",
+        "amazonaws.com"
+      ],
+      "Devise": "USD",
+      "PortailFacturation": "https://us-east-1.console.aws.amazon.com/billing/home#/bills",
+      "UtiliserApiAws": true,
+      "Ignorer": false
+    },
+    {
+      "Nom": "Twilio",
+      "MotifsReleve": [
+        "TWILIO"
+      ],
+      "DomainesExpediteur": [
+        "twilio.com"
+      ],
+      "Devise": "USD",
+      "PortailFacturation": "https://console.twilio.com/us1/billing/manage-billing/billing-overview",
+      "UtiliserApiAws": false,
+      "Ignorer": false
+    },
+    {
+      "Nom": "Frais et intérêts de la carte",
+      "MotifsReleve": [
+        "FRAIS ANNUELS",
+        "INTERETS",
+        "INTÉRÊTS",
+        "ANNUAL FEE",
+        "INTEREST CHARGES"
+      ],
+      "DomainesExpediteur": [],
+      "Devise": "CAD",
+      "PortailFacturation": null,
+      "UtiliserApiAws": false,
+      "Ignorer": true
+    }
+  ],
+  "JoursAvant": 7,
+  "JoursApres": 10,
+  "TauxChangeMin": 1.25,
+  "TauxChangeMax": 1.55,
+  "MotsClesFacture": [
+    "facture",
+    "invoice",
+    "reçu",
+    "recu",
+    "receipt",
+    "billing",
+    "facturation",
+    "paiement",
+    "payment",
+    "commande",
+    "order",
+    "statement",
+    "relevé",
+    "abonnement",
+    "subscription"
+  ],
+  "ProfilAws": "",
+  "BoitesMailExclues": [
+    "Messages supprimés",
+    "Deleted Messages",
+    "Corbeille",
+    "Trash",
+    "Indésirables",
+    "Junk",
+    "Courrier indésirable",
+    "Envoyés",
+    "Sent Messages",
+    "Sent",
+    "Éléments envoyés",
+    "Brouillons",
+    "Drafts",
+    "Boîte d'envoi",
+    "Outbox",
+    "Notes",
+    "Journal"
+  ],
+  "ModeAws": "ClesIam"
+}
