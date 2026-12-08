@@ -31,18 +31,13 @@ final class Modele: ObservableObject {
     @Published var cheminReleve = ""
     @Published var dossierSortie: String
     @Published var chercherMail = true
-    @Published var chercherAws = true
-    @Published var modeAws = "ClesIam"
-    @Published var profilAws = ""
-    @Published var idCleAws = ""
-    @Published var cleSecreteAws = ""
-    @Published var jetonSessionAws = ""
     @Published var journal = ""
     @Published var resultats: [LigneResultat] = []
     @Published var resume = ""
     @Published var enCours = false
     @Published var dossierResultat: String?
     @Published var erreur: String?
+    @Published var editeurOuvert = false
 
     let cheminConfig: String
 
@@ -56,16 +51,9 @@ final class Modele: ObservableObject {
         dossierSortie = documents.appendingPathComponent("Pièces justificatives").path
 
         do {
-            let cfg = try Configuration.charger(cheminConfig)
-            profilAws = cfg.profilAws
-            modeAws = cfg.modeAws
+            _ = try Configuration.charger(cheminConfig)
         } catch {
             ecrire("Règles illisibles (\(error.localizedDescription)) : les règles par défaut seront utilisées.")
-        }
-        if let cles = Trousseau.lire() {
-            idCleAws = cles.idCle
-            cleSecreteAws = cles.cleSecrete
-            jetonSessionAws = cles.jetonSession ?? ""
         }
         ecrire("Règles : \(cheminConfig) (relues à chaque lancement).")
         ecrire("Double-cliquez une ligne pour ouvrir sa pièce, ou le portail du fournisseur si elle manque.")
@@ -94,37 +82,14 @@ final class Modele: ObservableObject {
         journal = ""
 
         let cheminConfig = self.cheminConfig
-        let mail = chercherMail, aws = chercherAws
-        let mode = modeAws, profil = profilAws.trimmingCharacters(in: .whitespaces)
+        let mail = chercherMail
         let journaliser = self.journaliser
-
-        // Client AWS selon le mode choisi; les clés IAM vont dans le trousseau, jamais dans regles.json.
-        var client: ClientAws?
-        if aws {
-            if mode == "ClesIam" {
-                let cles = ClesIam(idCle: idCleAws.trimmingCharacters(in: .whitespaces),
-                                   cleSecrete: cleSecreteAws.trimmingCharacters(in: .whitespaces),
-                                   jetonSession: jetonSessionAws.trimmingCharacters(in: .whitespaces))
-                if cles.valides {
-                    do { try Trousseau.enregistrer(cles) } catch { ecrire("Trousseau : \(error.localizedDescription)") }
-                    client = ClientAwsSigV4(cles: cles)
-                } else {
-                    ecrire("AWS : identifiant et clé secrète IAM manquants; les factures AWS seront cherchées dans Mail seulement.")
-                }
-            } else {
-                client = ClientAwsCli(profil: profil)
-            }
-        }
-        let clientAws = client
 
         Task.detached(priority: .userInitiated) {
             do {
                 let cfg = try Configuration.charger(cheminConfig)
-                cfg.modeAws = mode
-                cfg.profilAws = profil
-                try cfg.enregistrer(cheminConfig)
                 let (transactions, dossier, rapport) = try Traitement.executer(
-                    cheminReleve: releve, sortie: sortie, mail: mail, clientAws: clientAws, cfg: cfg, journal: journaliser)
+                    cheminReleve: releve, sortie: sortie, mail: mail, cfg: cfg, journal: journaliser)
                 let lignes = transactions.map { t in
                     LigneResultat(id: t.id, date: Outils.jour(t.date), description: t.description,
                                   montant: Outils.deuxDecimales(t.montant), fournisseur: t.fournisseur, statut: t.statut,
@@ -163,13 +128,10 @@ final class Modele: ObservableObject {
         if let d = dossierResultat { NSWorkspace.shared.open(URL(fileURLWithPath: d)) }
     }
 
-    func effacerClesAws() {
-        Trousseau.effacer()
-        idCleAws = ""; cleSecreteAws = ""; jetonSessionAws = ""
-        ecrire("Clés IAM effacées du trousseau.")
-    }
+    func ouvrirRegles() { editeurOuvert = true }
 
-    func ouvrirRegles() {
+    /// Accès avancé : le fichier regles.json dans l'éditeur de texte.
+    func ouvrirFichierRegles() {
         if !FileManager.default.fileExists(atPath: cheminConfig) {
             try? Configuration.parDefaut().enregistrer(cheminConfig)
         }
@@ -177,9 +139,9 @@ final class Modele: ObservableObject {
     }
 }
 
-/// Enchaînement complet : relevé → Mail et AWS → rapprochement → pièces → rapport.
+/// Enchaînement complet : relevé → Mail → rapprochement → pièces → rapport.
 enum Traitement {
-    static func executer(cheminReleve: String, sortie: String, mail: Bool, clientAws: ClientAws?, cfg: Configuration,
+    static func executer(cheminReleve: String, sortie: String, mail: Bool, cfg: Configuration,
                          journal: @escaping (String) -> Void) throws -> ([Transaction], String, String) {
         let transactions = try LecteurReleve.lire(cheminReleve, journal: journal)
         if transactions.isEmpty { throw ErreurApplication("Aucune dépense dans ce relevé.") }
@@ -200,23 +162,6 @@ enum Traitement {
             let src = SourceMail(cfg: cfg, journal: journal, dossierTemp: temp)
             candidats += try src.collecter(debut: Outils.ajouterJours(premier, -cfg.joursAvant),
                                            fin: Outils.ajouterJours(dernier, cfg.joursApres + 1))
-        }
-
-        let depensesAws = transactions.filter { $0.regle?.utiliserApiAws == true }
-        if let clientAws, !depensesAws.isEmpty {
-            do {
-                // Une facture AWS est émise au début du mois pour le mois précédent.
-                var periodes: [(annee: Int, mois: Int)] = []
-                for t in depensesAws {
-                    for d in [Outils.ajouterMois(t.date, -1), t.date] {
-                        let c = Calendar.current.dateComponents([.year, .month], from: d)
-                        periodes.append((c.year!, c.month!))
-                    }
-                }
-                candidats += try SourceAws(client: clientAws, journal: journal).collecter(periodes: periodes)
-            } catch {
-                journal("AWS : interrogation impossible (\(error.localizedDescription)). Les lignes AWS seront cherchées dans Mail seulement.")
-            }
         }
 
         Rapprocheur.rapprocher(transactions, candidats, cfg)

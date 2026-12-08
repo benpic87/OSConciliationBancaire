@@ -13,7 +13,6 @@
       ],
       "Devise": "USD",
       "PortailFacturation": "https://us-east-1.console.aws.amazon.com/billing/home#/bills",
-      "UtiliserApiAws": true,
       "Ignorer": false
     },
     {
@@ -26,7 +25,6 @@
       ],
       "Devise": "USD",
       "PortailFacturation": "https://console.twilio.com/us1/billing/manage-billing/billing-overview",
-      "UtiliserApiAws": false,
       "Ignorer": false
     },
     {
@@ -41,7 +39,6 @@
       "DomainesExpediteur": [],
       "Devise": "CAD",
       "PortailFacturation": null,
-      "UtiliserApiAws": false,
       "Ignorer": true
     }
   ],
@@ -66,7 +63,6 @@
     "abonnement",
     "subscription"
   ],
-  "ProfilAws": "",
   "BoitesMailExclues": [
     "Messages supprimés",
     "Deleted Messages",
@@ -85,6 +81,5 @@
     "Outbox",
     "Notes",
     "Journal"
-  ],
-  "ModeAws": "ClesIam"
+  ]
 }

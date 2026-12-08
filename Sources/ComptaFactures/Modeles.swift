@@ -51,7 +51,7 @@ struct MontantDevise: Equatable {
 final class Candidat {
     /// Identifiant unique : une pièce ne sert qu'une seule fois.
     let reference: String
-    /// « Courriel » ou nom du fournisseur pour une API (ex. « AWS »).
+    /// « Courriel » ou nom du fournisseur pour une autre source.
     let source: String
     let date: Date
     let expediteur: String

@@ -10,8 +10,6 @@ final class RegleFournisseur: Codable {
     var devise = "CAD"
     /// Page du portail où télécharger la facture à la main si rien n'est trouvé.
     var portailFacturation: String?
-    /// Récupérer les factures par l'API AWS (interface de ligne de commande).
-    var utiliserApiAws = false
     /// Ligne sans pièce justificative attendue (ex. paiement de la carte).
     var ignorer = false
 
@@ -22,18 +20,16 @@ final class RegleFournisseur: Codable {
         case domainesExpediteur = "DomainesExpediteur"
         case devise = "Devise"
         case portailFacturation = "PortailFacturation"
-        case utiliserApiAws = "UtiliserApiAws"
         case ignorer = "Ignorer"
     }
 
     init(nom: String, motifsReleve: [String] = [], domainesExpediteur: [String] = [], devise: String = "CAD",
-         portailFacturation: String? = nil, utiliserApiAws: Bool = false, ignorer: Bool = false) {
+         portailFacturation: String? = nil, ignorer: Bool = false) {
         self.nom = nom
         self.motifsReleve = motifsReleve
         self.domainesExpediteur = domainesExpediteur
         self.devise = devise
         self.portailFacturation = portailFacturation
-        self.utiliserApiAws = utiliserApiAws
         self.ignorer = ignorer
     }
 
@@ -44,7 +40,6 @@ final class RegleFournisseur: Codable {
         domainesExpediteur = try c.decodeIfPresent([String].self, forKey: .domainesExpediteur) ?? []
         devise = try c.decodeIfPresent(String.self, forKey: .devise) ?? "CAD"
         portailFacturation = try c.decodeIfPresent(String.self, forKey: .portailFacturation)
-        utiliserApiAws = try c.decodeIfPresent(Bool.self, forKey: .utiliserApiAws) ?? false
         ignorer = try c.decodeIfPresent(Bool.self, forKey: .ignorer) ?? false
     }
 
@@ -83,12 +78,6 @@ final class Configuration: Codable {
     /// Boîtes aux lettres de Mail à ne pas parcourir (noms français et anglais).
     var boitesMailExclues: [String] = Configuration.boitesExcluesParDefaut
 
-    /// Accès à AWS : « ClesIam » (clés saisies dans l'application, conservées dans le trousseau)
-    /// ou « LigneDeCommande » (profil de l'interface de ligne de commande aws).
-    var modeAws = "ClesIam"
-    /// Profil de l'interface de ligne de commande AWS (vide = profil par défaut).
-    var profilAws = ""
-
     static let motsClesParDefaut = [
         "facture", "invoice", "reçu", "recu", "receipt", "billing", "facturation",
         "paiement", "payment", "commande", "order", "statement", "relevé", "abonnement", "subscription"
@@ -110,8 +99,6 @@ final class Configuration: Codable {
         case tauxChangeMax = "TauxChangeMax"
         case motsClesFacture = "MotsClesFacture"
         case boitesMailExclues = "BoitesMailExclues"
-        case modeAws = "ModeAws"
-        case profilAws = "ProfilAws"
     }
 
     init() {}
@@ -125,8 +112,6 @@ final class Configuration: Codable {
         tauxChangeMax = try c.decodeIfPresent(Decimal.self, forKey: .tauxChangeMax) ?? Decimal(string: "1.55")!
         motsClesFacture = try c.decodeIfPresent([String].self, forKey: .motsClesFacture) ?? Configuration.motsClesParDefaut
         boitesMailExclues = try c.decodeIfPresent([String].self, forKey: .boitesMailExclues) ?? Configuration.boitesExcluesParDefaut
-        modeAws = try c.decodeIfPresent(String.self, forKey: .modeAws) ?? "ClesIam"
-        profilAws = try c.decodeIfPresent(String.self, forKey: .profilAws) ?? ""
     }
 
     func trouverRegle(_ description: String) -> RegleFournisseur? {
@@ -161,8 +146,7 @@ final class Configuration: Codable {
                              motifsReleve: ["AWS", "AMAZON WEB SERVICES", "AMAZON WEB SERV"],
                              domainesExpediteur: ["amazon.com", "amazonaws.com"],
                              devise: "USD",
-                             portailFacturation: "https://us-east-1.console.aws.amazon.com/billing/home#/bills",
-                             utiliserApiAws: true),
+                             portailFacturation: "https://us-east-1.console.aws.amazon.com/billing/home#/bills"),
             RegleFournisseur(nom: "Twilio",
                              motifsReleve: ["TWILIO"],
                              domainesExpediteur: ["twilio.com"],

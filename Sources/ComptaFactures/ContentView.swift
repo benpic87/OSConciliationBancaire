@@ -16,6 +16,11 @@ struct ContentView: View {
         }
         .padding(10)
         .frame(minWidth: 1100, minHeight: 700)
+        .sheet(isPresented: $modele.editeurOuvert) {
+            EditeurRegles(cheminConfig: modele.cheminConfig,
+                          fermer: { modele.editeurOuvert = false },
+                          ouvrirFichier: { modele.editeurOuvert = false; modele.ouvrirFichierRegles() })
+        }
         .alert("Erreur", isPresented: Binding(get: { modele.erreur != nil }, set: { if !$0 { modele.erreur = nil } })) {
             Button("OK") { modele.erreur = nil }
         } message: {
@@ -41,39 +46,9 @@ struct ContentView: View {
                 Color.clear.frame(width: 0, height: 0)
                 HStack(spacing: 14) {
                     Toggle("Chercher dans Mail", isOn: $modele.chercherMail)
-                    Toggle("Factures AWS par API :", isOn: $modele.chercherAws)
-                    Picker("", selection: $modele.modeAws) {
-                        Text("Clés IAM").tag("ClesIam")
-                        Text("Ligne de commande aws").tag("LigneDeCommande")
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(width: 260)
-                    .disabled(!modele.chercherAws)
                     Button("Modifier les règles…") { modele.ouvrirRegles() }
                 }
                 .gridCellColumns(2)
-            }
-            if modele.chercherAws {
-                GridRow {
-                    Color.clear.frame(width: 0, height: 0)
-                    HStack(spacing: 8) {
-                        if modele.modeAws == "ClesIam" {
-                            Text("Identifiant :")
-                            TextField("AKIA…", text: $modele.idCleAws).textFieldStyle(.roundedBorder).frame(width: 190)
-                            Text("Clé secrète :")
-                            SecureField("", text: $modele.cleSecreteAws).textFieldStyle(.roundedBorder).frame(width: 260)
-                            Text("Jeton (facultatif) :")
-                            SecureField("", text: $modele.jetonSessionAws).textFieldStyle(.roundedBorder).frame(width: 120)
-                            Button("Effacer") { modele.effacerClesAws() }
-                                .disabled(modele.idCleAws.isEmpty && modele.cleSecreteAws.isEmpty)
-                        } else {
-                            Text("Profil aws :")
-                            TextField("défaut", text: $modele.profilAws).textFieldStyle(.roundedBorder).frame(width: 160)
-                        }
-                    }
-                    .font(.callout)
-                    .gridCellColumns(2)
-                }
             }
             GridRow {
                 Color.clear.frame(width: 0, height: 0)
